@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Крафт Маркет</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fff;color:#0b1736}
+header{display:flex;justify-content:space-between;padding:16px;border-bottom:1px solid #ccd}
+input,select{box-sizing:border-box;width:calc(100% - 32px);margin:12px 16px 0;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:12px}
+.item,.row{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #dde}
+.ico{font-size:40px}.name{flex:1}
+button{border:0;border-radius:10px;background:#0a6be5;color:#fff;font-size:18px;padding:10px 16px}
+#cart{padding-bottom:30px}
+</style></head><body>
+<header><b>КРАФТ МАРКЕТ</b><span>🛒 <span id="count">0</span></span></header>
+<input id="search" placeholder="Искать товары">
+<select id="cat"></select>
+<div id="list"></div>
+<h3 style="padding:0 16px">Корзина</h3>
+<div id="cart"></div>
+<input id="nick" placeholder="Ваш ник в Minecraft">
+<p style="padding:0 16px"><button id="order">Оформить заказ</button></p>
+<script>
+// Ваш юзернейм в Telegram без @
+const ADMIN = "your_username";
+// Товары: [значок, название, категория, цена в монетах]
+const ITEMS = [
+ ["💎","Алмазы x16","Ресурсы",100],
+ ["🧱","Кварцевые блоки x64","Ресурсы",60],
+ ["🪽","Элитры","Снаряжение",500],
+ ["⛏️","Незеритовая кирка","Снаряжение",400],
+ ["🥩","Стейки x64","Еда",40],
+ ["📚","Книга «Починка»","Книги",250]
+];
+const $ = id => document.getElementById(id), cart = {};
+["Все товары", ...new Set(ITEMS.map(i => i[2]))].forEach(c => $("cat").add(new Option(c)));
+function list(){
+  const q = $("search").value.toLowerCase(), c = $("cat").value;
+  $("list").innerHTML = ITEMS.map((i, n) =>
+    (c === "Все товары" || c === i[2]) && i[1].toLowerCase().includes(q)
+    ? `<div class="item"><span class="ico">${i[0]}</span><div class="name">${i[1]}<br><b>${i[3]} монет</b></div><button onclick="change(${n},1)">+</button></div>` : "").join("");
+}
+function change(n, d){
+  cart[n] = (cart[n] || 0) + d;
+  if (cart[n] <= 0) delete cart[n];
+  $("count").textContent = Object.values(cart).reduce((a, b) => a + b, 0);
+  $("cart").innerHTML = Object.entries(cart).map(([k, v]) =>
+    `<div class="row"><span class="name">${ITEMS[k][1]} × ${v}</span><button onclick="change(${k},-1)">−</button></div>`).join("");
+}
+$("search").oninput = $("cat").onchange = list;
+$("order").onclick = () => {
+  const nick = $("nick").value.trim(), rows = Object.entries(cart);
+  if (!rows.length || !/^\w{3,16}$/.test(nick)) return alert("Добавьте товар и укажите ник");
+  const total = rows.reduce((s, [k, v]) => s + ITEMS[k][3] * v, 0);
+  const text = `Заказ от ${nick}\n` + rows.map(([k, v]) => `${ITEMS[k][1]} × ${v}`).join("\n") + `\nИтого: ${total} монет`;
+  const url = `https://t.me/${ADMIN}?text=${encodeURIComponent(text)}`;
+  const tg = window.Telegram?.WebApp;
+  if (tg?.initData) tg.openTelegramLink(url); else location.href = url;
+};
+list();
+</script></body></html>
